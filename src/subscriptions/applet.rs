@@ -30,10 +30,7 @@ pub async fn setup_panel_conn(tx: Sender<Input>) -> Result<Connection> {
         Builder::unix_stream(socket)
             .p2p()
             .server(guid)
-            .serve_at(
-                "/fun/wmde/NotificationsSocket",
-                NotificationsSocket { tx },
-            )
+            .serve_at("/fun/wmde/NotificationsSocket", NotificationsSocket { tx })
             .build(),
     )
     .await??;

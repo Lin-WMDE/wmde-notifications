@@ -79,3 +79,8 @@ iced_winit = { path = "../libcosmic/iced/winit" }
 
 [patch."https://github.com/pop-os/cosmic-panel"]
 cosmic-panel-config = { path = "../wmde-panel/cosmic-panel-config" }
+
+# WMDE: libcosmic's optional cosmic-launch takes switcheroo-control-zbus from the upstream
+# bindings repository by git; it stays in the lock even with the feature off.
+[patch."https://github.com/pop-os/dbus-settings-bindings"]
+switcheroo-control-zbus = { path = "../wmde-dbus-settings-bindings/switcheroo-control" }
