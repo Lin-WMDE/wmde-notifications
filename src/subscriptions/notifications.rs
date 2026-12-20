@@ -405,6 +405,14 @@ impl Notifications {
                 )
                 .await
                 {
+                    // WMDE: the applet at the other end is gone - its panel restarted or was
+                    // removed. Keeping the channel wrote into it on every notification.
+                    Ok(Err(zbus::Error::InputOutput(err))) => {
+                        tracing::info!(
+                            "Dropping the channel of a gone notifications applet: {err}"
+                        );
+                        continue;
+                    }
                     Ok(Err(err)) => error!("Failed to notify applet of notification {}", err),
                     Err(err) => error!("Failed to notify applet of notification {}", err),
                     Ok(_) => {}
