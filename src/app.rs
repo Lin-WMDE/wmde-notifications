@@ -836,6 +836,9 @@ impl cosmic::Application for CosmicNotifications {
             }
             Message::Notification(e) => match e {
                 notifications::Event::Notification(n) => {
+                    if !self.config.do_not_disturb && !n.suppress_sound() {
+                        play_notification_sound(n.sound());
+                    }
                     return self.push_notification(n);
                 }
                 notifications::Event::Replace(n) => {
@@ -1017,4 +1020,33 @@ fn action_buttons(n: &Notification) -> Option<Element<'static, Message>> {
             .padding(iced::Padding::ZERO.top(8))
             .into()
     })
+}
+
+/// WMDE: the notification sound is played by the audio server: `sound` from the hints, or
+/// the notification sound of the config. The server applies the event switch and the event
+/// sound volume.
+fn play_notification_sound(sound: Option<String>) {
+    use cosmic_settings_audio_client::CosmicAudioProxy;
+
+    tokio::spawn(async move {
+        let mut client = match cosmic_settings_audio_client::connect().await {
+            Ok(client) => client,
+            Err(why) => {
+                tracing::warn!("notification sound: no audio server: {why}");
+                return;
+            }
+        };
+        match client
+            .conn
+            .play_event_sound(
+                cosmic_settings_audio_client::SoundEvent::Notification,
+                sound,
+            )
+            .await
+        {
+            Ok(Ok(())) => {}
+            Ok(Err(why)) => tracing::warn!("notification sound: {why}"),
+            Err(why) => tracing::warn!("notification sound: {why}"),
+        }
+    });
 }

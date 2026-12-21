@@ -31,6 +31,8 @@ tokio = { version = "1.52.1", features = [
     "io-util",
 ] }
 tracing = "0.1"
+# WMDE: notification sounds are played by the audio server.
+cosmic-settings-audio-client = { path = "../wmde-settings-daemon/audio-client" }
 tracing-subscriber = { version = "0.3.23", features = ["std", "env-filter"] }
 tracing-journald = { version = "0.3.2", optional = true }
 zbus = { version = "6.2.1", features = ["tokio", "p2p"] }

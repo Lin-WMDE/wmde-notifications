@@ -123,6 +123,26 @@ impl Notification {
         self.hints.contains(&Hint::Transient(true))
     }
 
+    /// WMDE: the `suppress-sound` hint: the sender plays its own sound, or wants none.
+    pub fn suppress_sound(&self) -> bool {
+        self.hints.contains(&Hint::SuppressSound(true))
+    }
+
+    /// WMDE: the sound the sender asked for, `sound-file` before `sound-name`: an absolute
+    /// path or a name in the sound theme.
+    pub fn sound(&self) -> Option<String> {
+        let file = self.hints.iter().find_map(|h| match h {
+            Hint::SoundFile(path) => Some(path.to_string_lossy().into_owned()),
+            _ => None,
+        });
+        file.or_else(|| {
+            self.hints.iter().find_map(|h| match h {
+                Hint::SoundName(name) => Some(name.clone()),
+                _ => None,
+            })
+        })
+    }
+
     pub fn category(&self) -> Option<&str> {
         self.hints.iter().find_map(|h| match h {
             Hint::Category(s) => Some(s.as_str()),
