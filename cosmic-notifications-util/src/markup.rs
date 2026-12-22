@@ -42,6 +42,44 @@ fn sanitize_html(tags: &[String], content: &str) -> Span<'static> {
     span.font(font)
 }
 
+/// Puts the characters back that a sender has to escape in marked up text. Anything that is no
+/// entity stays as it is: not every sender escapes a lone ampersand.
+fn unescape(text: &str) -> String {
+    let mut plain = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find('&') {
+        plain.push_str(&rest[..start]);
+        rest = &rest[start..];
+        let entity = rest
+            .find(';')
+            .and_then(|end| Some((entity(&rest[1..end])?, end)));
+        let (char, end) = entity.unwrap_or(('&', 0));
+        plain.push(char);
+        rest = &rest[end + 1..];
+    }
+    plain.push_str(rest);
+    plain
+}
+
+/// The entities of XML, which are all that the markup of notifications has.
+fn entity(name: &str) -> Option<char> {
+    match name {
+        "amp" => Some('&'),
+        "lt" => Some('<'),
+        "gt" => Some('>'),
+        "quot" => Some('"'),
+        "apos" => Some('\''),
+        _ => {
+            let number = name.strip_prefix('#')?;
+            let code = match number.strip_prefix(['x', 'X']) {
+                Some(hex) => u32::from_str_radix(hex, 16),
+                None => number.parse(),
+            };
+            char::from_u32(code.ok()?)
+        }
+    }
+}
+
 fn _handle_recursive(
     handle: &tl::NodeHandle,
     parser: &tl::Parser,
@@ -61,7 +99,7 @@ fn _handle_recursive(
                 tags.pop();
             }
             tl::Node::Raw(bytes) => {
-                buffer.push(sanitize_html(tags, &bytes.as_utf8_str()));
+                buffer.push(sanitize_html(tags, &unescape(&bytes.as_utf8_str())));
             }
             _ => {}
         }
@@ -84,4 +122,53 @@ pub fn html_to_spans(text: &str) -> Vec<Span<'static>> {
     }
 
     buffer
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn plain(text: &str) -> String {
+        html_to_spans(text)
+            .iter()
+            .map(|span| span.text.as_ref())
+            .collect()
+    }
+
+    #[test]
+    fn escaped_characters_are_shown_as_themselves() {
+        assert_eq!(plain("1 &lt; 2 &amp;&amp; 3 &gt; 2"), "1 < 2 && 3 > 2");
+        assert_eq!(
+            plain("&quot;it&apos;s&quot; &#39;&#x2F;&#39;"),
+            "\"it's\" '/'"
+        );
+        // Unescaped once only.
+        assert_eq!(plain("&amp;lt;"), "&lt;");
+        // An escaped tag is text and not a tag.
+        let spans = html_to_spans("&lt;b&gt;no&lt;/b&gt;");
+        assert_eq!(spans.len(), 1);
+        assert_eq!(spans[0].text, "<b>no</b>");
+    }
+
+    #[test]
+    fn what_is_no_entity_stays() {
+        for text in [
+            "Tom & Jerry",
+            "a&b;c",
+            "&",
+            "&#xD800;",
+            "&;",
+            "1 & 2 &nosuch; 3",
+        ] {
+            assert_eq!(plain(text), text);
+        }
+    }
+
+    #[test]
+    fn tags_are_kept_apart_from_the_text() {
+        let spans = html_to_spans("one <b>two &amp; three</b>");
+        assert_eq!(spans.len(), 2);
+        assert_eq!(spans[1].text, "two & three");
+        assert_eq!(spans[1].font.map(|font| font.weight), Some(Weight::Bold));
+    }
 }
