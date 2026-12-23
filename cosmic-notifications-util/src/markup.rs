@@ -1,10 +1,7 @@
 use cosmic::{
     cosmic_theme,
     iced::core::text::Span,
-    iced::{
-        Font,
-        font::{Style, Weight},
-    },
+    iced::font::{Style, Weight},
 };
 
 // Handle break lines, etc. in the future
@@ -23,7 +20,8 @@ fn _prepare_html(text: &str) -> String {
 // https://specifications.freedesktop.org/notification/1.2/markup.html
 // TODO: impl <img> tag handling
 fn sanitize_html(tags: &[String], content: &str) -> Span<'static> {
-    let mut font = Font::default();
+    // `Font::default()` is the fallback family, whatever font the theme has.
+    let mut font = cosmic::font::default();
     let mut span = Span::new(content.to_owned());
 
     for tag in tags {
@@ -170,5 +168,13 @@ mod tests {
         assert_eq!(spans.len(), 2);
         assert_eq!(spans[1].text, "two & three");
         assert_eq!(spans[1].font.map(|font| font.weight), Some(Weight::Bold));
+    }
+
+    #[test]
+    fn text_is_in_the_font_of_the_theme() {
+        let family = cosmic::font::default().family;
+        for span in html_to_spans("one <b>two</b> <i>three</i>") {
+            assert_eq!(span.font.map(|font| font.family), Some(family));
+        }
     }
 }
