@@ -15,7 +15,8 @@ url="https://wmde.fun"
 license=('GPL-3.0-only')
 # depends: wayland client (layer-shell via smithay-client-toolkit through libcosmic);
 # rendering/image codecs are static Rust crates. Verify with namcap after first build.
-depends=('glibc' 'gcc-libs' 'wayland' 'libxkbcommon')
+# noto-fonts: the toolkit embeds no fonts, the interface is drawn with Noto Sans.
+depends=('glibc' 'gcc-libs' 'noto-fonts' 'wayland' 'libxkbcommon')
 makedepends=('rust' 'cargo' 'just' 'git' 'wayland' 'libxkbcommon' 'clang' 'lld' 'pkgconf')
 # NOTE: Cargo.toml uses path deps to sibling checkouts (../libcosmic,
 # ../wmde-panel/cosmic-panel-config). The build harness arranges them next to
