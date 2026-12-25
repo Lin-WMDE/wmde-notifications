@@ -59,6 +59,17 @@ pub fn run() -> cosmic::iced::Result {
     Ok(())
 }
 
+/// The settings of a panel at startup: a program started with the session may notify before the
+/// config watcher delivers them, and its card has to open next to the applet all the same.
+/// Errors are left to the watcher, which reads the same files a moment later.
+fn load_panel_config(id: &str) -> CosmicPanelConfig {
+    Config::new(id, CosmicPanelConfig::VERSION)
+        .map(|helper| {
+            CosmicPanelConfig::get_entry(&helper).unwrap_or_else(|(_errors, config)| config)
+        })
+        .unwrap_or_default()
+}
+
 /// One of the two notification layer surfaces: `Top` (hidden by fullscreen
 /// windows) or `Overlay` (rendered over them). Which notifications land on
 /// which is decided per-notification by [`CosmicNotifications::card_layer`].
@@ -783,22 +794,21 @@ impl cosmic::Application for CosmicNotifications {
                 })
             })
             .unwrap_or_default();
-        (
-            CosmicNotifications {
-                core,
-                top: NotifSurface::new(),
-                overlay: NotifSurface::new(),
-                anchor: None,
-                config,
-                dock_config: CosmicPanelConfig::default(),
-                panel_config: CosmicPanelConfig::default(),
-                notifications_id: id::Id::new("Notifications"),
-                notifications_tx: None,
-                cards: Vec::with_capacity(50),
-                hidden: VecDeque::new(),
-            },
-            Task::none(),
-        )
+        let mut app = CosmicNotifications {
+            core,
+            top: NotifSurface::new(),
+            overlay: NotifSurface::new(),
+            anchor: None,
+            config,
+            dock_config: load_panel_config(&PANEL_DOCK_CONFIG_ID),
+            panel_config: load_panel_config(&PANEL_PANEL_CONFIG_ID),
+            notifications_id: id::Id::new("Notifications"),
+            notifications_tx: None,
+            cards: Vec::with_capacity(50),
+            hidden: VecDeque::new(),
+        };
+        app.anchor = Some(app.anchor_for_notification_applet());
+        (app, Task::none())
     }
 
     fn core(&self) -> &Core {
