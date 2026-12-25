@@ -1,0 +1,7 @@
+# Lets a program notify before the daemon is up: without this file its call fails at once with
+# "The name is not activatable", which is how autostarted programs lost their notifications.
+# The daemon is started by wmde-session, over a socket shared with the panel, so nothing is
+# launched here: gdbus only waits for the name, and the bus holds the call until then.
+[D-BUS Service]
+Name=org.freedesktop.Notifications
+Exec=/usr/bin/gdbus wait --session --timeout 30 org.freedesktop.Notifications

@@ -11,6 +11,9 @@ cargo-target-dir := env('CARGO_TARGET_DIR', 'target')
 bin-src := cargo-target-dir / 'release' / name
 bin-dst := base-dir / 'bin' / name
 
+dbus-service := 'fun.wmde.Notifications.service'
+dbus-service-dst := base-dir / 'share' / 'dbus-1' / 'services' / dbus-service
+
 # Use lld linker if available
 ld-args := if `which lld || true` != '' {
     '-C link-arg=-fuse-ld=lld -C link-arg=-Wl,--build-id=sha1 -Clink-arg=-Wl,--no-rosegment'
@@ -59,10 +62,11 @@ tokio-console: build-release
 # Installs files
 install:
     install -Dm0755 {{bin-src}} {{bin-dst}}
+    install -Dm0644 data/{{dbus-service}} {{dbus-service-dst}}
 
 # Uninstalls installed files
 uninstall:
-    rm {{bin-dst}}
+    rm {{bin-dst}} {{dbus-service-dst}}
 
 # Vendor dependencies locally
 vendor:
